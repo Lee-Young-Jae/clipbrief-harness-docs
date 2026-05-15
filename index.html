@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ClipBrief 하네스 구조 — v1</title>
+<title>ClipBrief 하네스 구조 — v2</title>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
 <style>
   :root {
@@ -14,15 +14,15 @@
     --text: #e8e8eb;
     --text-dim: #8e8e94;
     --text-mute: #5c5c63;
-    --accent: #2997ff;
-    --accent-dim: #0071e3;
+    --accent: #0066cc;
+    --accent-dim: #004a99;
     --green: #4ade80;
     --red: #f87171;
     --blue: #60a5fa;
     --purple: #c084fc;
     --orange: #fb923c;
     --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
-    --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 1.6; }
@@ -75,11 +75,12 @@
   .card-tag { display: inline-block; font-size: 10px; font-family: var(--mono); padding: 2px 6px; border-radius: 3px; background: var(--bg-elev); color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
   .card-tag.opus { background: rgba(192, 132, 252, 0.15); color: var(--purple); }
   .card-tag.haiku { background: rgba(96, 165, 250, 0.15); color: var(--blue); }
-  .card-tag.text { background: rgba(74, 222, 128, 0.15); color: var(--green); }
-  .card-tag.claude-design { background: rgba(41, 151, 255, 0.18); color: var(--accent); }
-  .card-tag.hybrid { background: rgba(251, 146, 60, 0.15); color: var(--orange); }
+  .card-tag.greenfield { background: rgba(74, 222, 128, 0.15); color: var(--green); }
+  .card-tag.patch { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+  .card-tag.redesign { background: rgba(0, 102, 204, 0.18); color: var(--accent); }
+  .card-tag.refine { background: rgba(251, 146, 60, 0.15); color: var(--orange); }
   .card-tag.shared { background: rgba(232, 232, 235, 0.08); color: var(--text-dim); }
-  .card-tag.meta { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+  .card-tag.meta { background: rgba(192, 132, 252, 0.15); color: var(--purple); }
   .card .role { color: var(--text-dim); font-size: 13px; margin-bottom: 8px; }
   .card .io { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
   .card .io .label { color: var(--text-mute); }
@@ -126,20 +127,19 @@
 
 <div class="layout">
   <nav class="toc">
-    <div class="toc-title">ClipBrief Harness v1</div>
+    <div class="toc-title">ClipBrief Harness v2</div>
     <ol id="toc-list">
       <li><a href="#overview">개요</a></li>
       <li><a href="#architecture">아키텍처</a></li>
-      <li><a href="#input-modes">입력 모드 (3종)</a></li>
-      <li><a href="#build-page">build-page 파이프라인</a></li>
-      <li><a href="#evaluate-harness">메타 하네스 (evaluate-harness)</a></li>
+      <li><a href="#entry">진입점 (dev-flow)</a></li>
+      <li><a href="#classifier">의도 분류</a></li>
+      <li><a href="#pipelines">4종 파이프라인</a></li>
       <li><a href="#agents">에이전트 카탈로그</a></li>
       <li><a href="#skills">스킬 카탈로그</a></li>
-      <li><a href="#hooks">훅</a></li>
+      <li><a href="#scripts">스크립트</a></li>
+      <li><a href="#supabase">Supabase 분기</a></li>
       <li><a href="#fsd">부분 FSD 정책</a></li>
-      <li><a href="#supabase">Supabase 클라이언트</a></li>
       <li><a href="#data-flow">데이터 흐름</a></li>
-      <li><a href="#docs-sync">하네스 docs 자동 배포</a></li>
       <li><a href="#ops">운영 가이드</a></li>
     </ol>
     <div class="toc-title">참조</div>
@@ -151,14 +151,14 @@
   <main class="main">
 
     <div class="header">
-      <h1>ClipBrief 하네스 구조<span class="v">v1.0</span></h1>
+      <h1>ClipBrief 하네스 구조<span class="v">v2.0</span></h1>
       <div class="subtitle">자연어 / Claude design 입력 → Next.js 15 + Supabase 페이지를 부분 FSD로 구현하는 멀티 에이전트 하네스</div>
       <div class="meta-row">
-        <span class="meta">에이전트 <strong>4</strong></span>
-        <span class="meta">스킬 <strong>5</strong> + 외부 2</span>
-        <span class="meta">파이프라인 <strong>2</strong></span>
-        <span class="meta">훅 <strong>1</strong></span>
-        <span class="meta">최종 갱신 <strong>2026-05-14</strong></span>
+        <span class="meta">에이전트 <strong>9</strong></span>
+        <span class="meta">스킬 <strong>7</strong></span>
+        <span class="meta">파이프라인 <strong>4</strong></span>
+        <span class="meta">스크립트 <strong>10</strong></span>
+        <span class="meta">최종 갱신 <strong>2026-05-15</strong></span>
       </div>
     </div>
 
@@ -166,56 +166,56 @@
     <section id="overview">
       <h2><span class="num">01</span>개요</h2>
       <p>
-        ClipBrief 하네스는 페이지/기능 구현 요청을 <code>build-page</code> 오케스트레이터로 받아
-        <strong>planner → page-builder → qa-inspector</strong> 3단계 파이프라인을 통과시키는 시스템이다.
-        Gunban 하네스에서 출발했지만 ClipBrief 도메인 특성에 맞춰 4가지 핵심이 다르다.
+        ClipBrief 하네스는 코드 작업 요청을 단일 진입점 <code>dev-flow</code> 스킬에서 받아,
+        의도를 4종 파이프라인(greenfield / patch / redesign / refine)으로 분류·실행하는 멀티 에이전트 시스템이다.
+        Gunban 하네스 구조를 기반으로 ClipBrief의 도메인(Next.js 15 + Supabase + Apple 톤 디자인 + 부분 FSD)에 맞춰 재설계됐다.
       </p>
 
-      <h3>Gunban 대비 차별점</h3>
+      <h3>ClipBrief 도메인 특성</h3>
       <div class="cards two">
         <div class="card">
           <h4>1. Figma 미사용 <span class="card-tag">제거</span></h4>
-          <p class="role">입력은 <strong>자연어 기획</strong> 또는 <strong>Claude design 출력</strong>. <code>figma-analyzer</code> / <code>figma-to-spec</code> / <code>visual-diff</code>가 제거됨.</p>
+          <p class="role">디자인 입력은 <strong>자연어 기획</strong> 또는 <strong>Claude design 출력(HTML/이미지/스펙)</strong>. <code>design-spec-analyzer</code>가 시안을 분석해 <code>01_design_spec.md</code>를 생성.</p>
         </div>
         <div class="card">
           <h4>2. 부분 FSD <span class="card-tag">완화</span></h4>
-          <p class="role">전면 FSD가 아닌 <strong>페이지별 선택적 FSD</strong>. 단순 SSR 페이지는 <code>page.tsx</code> + <code>components/</code>만, 복잡한 페이지에만 <code>entities/feature/ui/model/hooks</code>.</p>
+          <p class="role">전면 FSD가 아닌 <strong>페이지별 선택적 FSD</strong>. 단순 SSR 페이지는 <code>page.tsx</code>만, 복잡한 페이지에만 <code>entities/feature/ui/model/hooks</code>.</p>
         </div>
         <div class="card">
           <h4>3. Supabase 직접 호출 <span class="card-tag">codegen X</span></h4>
-          <p class="role"><code>supabase.from('...').select(...)</code> 형태 직접 작성. SSR / Admin / Public / Browser 4종 클라이언트 분기.</p>
+          <p class="role"><code>supabase.from('...').select(...)</code> 형태 직접 작성. <code>ssrDb / publicDb / adminDb</code> 3종 클라이언트 분기.</p>
         </div>
         <div class="card">
-          <h4>4. 메타 하네스 엔지니어링 <span class="card-tag meta">도입</span></h4>
-          <p class="role"><code>harness-evaluator</code> 에이전트 + <code>evaluate-harness</code> 스킬. 하네스 자체를 평가·개선하는 두 번째 파이프라인.</p>
+          <h4>4. Apple 톤 디자인 토큰 <span class="card-tag">고정</span></h4>
+          <p class="role"><code>docs/design-system.md</code> + <code>apps/web/tailwind.config.ts</code> 정본. hex 인라인 금지, 시맨틱 토큰 강제.</p>
         </div>
       </div>
 
       <h3>핵심 설계 원칙</h3>
       <div class="cards two">
         <div class="card">
-          <h4>단일 진입점 (build-page)</h4>
-          <p class="role">페이지/기능 구현 요청은 <code>build-page</code>를 통과한다. 직접 에이전트 호출은 메타 평가(<code>evaluate-harness</code>)에서만 허용.</p>
+          <h4>1. 단일 진입점</h4>
+          <p class="role">모든 코드 작업 요청은 <code>dev-flow</code>를 통과한다. 직접 에이전트 호출 금지.</p>
         </div>
         <div class="card">
-          <h4>입력 모드 즉시 판별</h4>
-          <p class="role">사용자 메시지를 본 메인 오케스트레이터가 즉시 <code>text / claude-design / hybrid</code> 판별. 별도 classifier 에이전트 없음.</p>
+          <h4>2. 슬러그 워크스페이스</h4>
+          <p class="role">동시 진행 가능. 각 작업이 자기 디렉토리에 격리된 산출물을 가진다.</p>
         </div>
         <div class="card">
-          <h4>승인 게이트 (체크포인트 2개)</h4>
-          <p class="role">Plan 확인 / QA 결과 검토. 사용자 승인 없이 다음 phase로 진행하지 않음.</p>
+          <h4>3. Task 툴 기반 호출</h4>
+          <p class="role"><code>claude -p</code> 서브프로세스 미사용. 캐시 절약 + 컨텍스트 격리.</p>
         </div>
         <div class="card">
-          <h4>도구 사용 최소화</h4>
-          <p class="role">Python 스크립트 의존성 없음. Task 툴 + Bash로 직접 처리. 스택은 <code>pnpm</code> + Next.js만 가정.</p>
+          <h4>4. 자동 컨텍스트 주입</h4>
+          <p class="role"><code>retrieve-context.py</code>가 prepare에서 관련 이력을 자동 검색.</p>
         </div>
         <div class="card">
-          <h4>워크스페이스 격리</h4>
-          <p class="role">진행 중 산출물은 <code>_workspace/</code> (gitignore). 이전 산출물은 <code>_workspace/archive/{timestamp}/</code>로 이동 후 진행.</p>
+          <h4>5. 시각 검증 (조건부)</h4>
+          <p class="role">Playwright + Claude design 시안 이미지 + pixelmatch로 정량 diff. 시안 이미지가 있을 때만.</p>
         </div>
         <div class="card">
-          <h4>자동 docs 동기화</h4>
-          <p class="role">하네스 구조 변경 시 <code>sync-docs.sh</code>로 GitHub Pages 자동 갱신. Hook(자동) + 메타 워크플로우(명시) 2중 트리거.</p>
+          <h4>6. 승인 게이트 + 예산 가드</h4>
+          <p class="role">비싼 phase 후 체크포인트. 토큰 누적 80%/100%에서 사용자 의사결정.</p>
         </div>
       </div>
     </section>
@@ -227,220 +227,359 @@
       <div class="mermaid-wrap">
 <div class="mermaid">
 flowchart TB
-  user(["사용자 요청"]) --> entry{"요청 유형"}
-  entry -->|페이지 구현| bp["build-page 스킬<br/>(구현 진입점)"]
-  entry -->|하네스 점검| eh["evaluate-harness 스킬<br/>(메타 진입점)"]
+  user(["사용자 요청"]) --> entry["dev-flow 스킬<br/>(단일 진입점)"]
+  entry --> classify["intent-classifier<br/>(haiku)"]
+  classify -->|분류 결과| route{"파이프라인<br/>라우팅"}
 
-  bp --> mode["입력 모드 판별<br/>(text/claude-design/hybrid)"]
-  mode --> plan["planner<br/>(opus)"]
-  plan -.->|체크포인트 1| u1(("👤"))
-  u1 -.-> build
-  plan --> build["page-builder<br/>(opus · effort:max)"]
-  build --> qa["qa-inspector<br/>(opus · effort:max)"]
-  qa -.->|체크포인트 2| u2(("👤"))
-  u2 -.-> report["완료 보고"]
+  route -->|신규 페이지| gf["greenfield"]
+  route -->|버그 수정| pa["patch"]
+  route -->|디자인 변경| re["redesign"]
+  route -->|작업 보정| rf["refine"]
+  route -->|코드 질문| ad["ad-hoc<br/>(파이프라인 미사용)"]
 
-  eh --> hev["harness-evaluator<br/>(opus)"]
-  hev -.->|체크포인트| u3(("👤"))
-  u3 -.-> fix["오케스트레이터 직접 수정"]
-  fix --> hev2{"재평가 필요?"}
-  hev2 -->|예| hev
-  hev2 -->|아니오| sync["sync-docs.sh<br/>(자동 배포)"]
+  gf --> exec["phase 실행<br/>(script · agent · loop)"]
+  pa --> exec
+  re --> exec
+  rf --> exec
 
-  classDef agent fill:#1f1f23,stroke:#2997ff,color:#e8e8eb;
+  exec --> qa["QA + 체크포인트"]
+  qa --> archive["archive<br/>(work-history 이동)"]
+  archive --> report["최종 보고"]
+
+  classDef pipeline fill:#1f1f23,stroke:#0066cc,color:#e8e8eb;
   classDef entryNode fill:#1f1f23,stroke:#60a5fa,color:#e8e8eb;
   classDef terminal fill:#1f1f23,stroke:#4ade80,color:#e8e8eb;
-  class plan,build,qa,hev agent;
-  class bp,eh entryNode;
-  class report,sync terminal;
+  class gf,pa,re,rf pipeline;
+  class entry,classify entryNode;
+  class archive,report terminal;
 </div>
       </div>
 
       <h3>디렉토리 구조</h3>
 <div class="tree">
-<span class="name">ClipBrief/</span>
-├── <span class="name">apps/web/</span>                        <span class="cmt"># Next.js 15 (App Router)</span>
-│   ├── src/app/                       <span class="cmt"># 사용자 UI + Cron API</span>
-│   ├── src/components/                <span class="cmt"># 전역 재사용 컴포넌트</span>
-│   ├── src/lib/
-│   │   ├── supabase-ssr.ts
-│   │   ├── supabase-admin.ts
-│   │   ├── supabase-public.ts
-│   │   ├── env.ts                     <span class="cmt"># Zod 환경 변수 검증</span>
-│   │   └── pipeline/                  <span class="cmt"># 채널 스캔, Gemini 등</span>
-│   └── scripts/cron/                  <span class="cmt"># GH Actions cron 진입점</span>
-├── <span class="name">packages/shared/</span>                  <span class="cmt"># 타입/상수 공유</span>
-├── <span class="name">supabase/</span>                         <span class="cmt"># migrations + seed</span>
-├── <span class="name">docs/</span>
-│   ├── design-system.md               <span class="cmt"># Apple 톤 디자인 토큰</span>
-│   ├── deploy.md
-│   └── idea.md
-└── <span class="name">.claude/</span>
-    ├── <span class="name">agents/</span>                       <span class="cmt"># 4 에이전트</span>
-    │   ├── planner.md
-    │   ├── page-builder.md
-    │   ├── qa-inspector.md
-    │   └── harness-evaluator.md       <span class="new"># 메타 평가</span>
-    ├── <span class="name">skills/</span>
-    │   ├── build-page/                <span class="cmt"># 구현 오케스트레이터</span>
-    │   ├── next-implement/            <span class="cmt"># Next.js 패턴 가이드</span>
-    │   ├── quality-check/             <span class="cmt"># 빌드/QA 절차</span>
-    │   ├── auto-commit/
-    │   ├── evaluate-harness/          <span class="new"># 메타 오케스트레이터</span>
-    │   ├── vercel-react-best-practices/   <span class="cmt"># 외부 (symlink)</span>
-    │   └── vercel-composition-patterns/   <span class="cmt"># 외부 (symlink)</span>
-    ├── <span class="name">hooks/</span>
-    │   ├── lint-on-save.sh            <span class="cmt"># Edit/Write 후 ESLint</span>
-    │   └── sync-docs-on-change.sh     <span class="new"># 정본 HTML 변경 → 배포</span>
-    ├── <span class="name">scripts/</span>
-    │   └── sync-docs.sh               <span class="new"># GitHub Pages 동기화</span>
-    └── <span class="name">docs/</span>
-        └── harness-structure.html     <span class="cmt"># 본 문서 (정본)</span>
+<span class="name">.claude/</span>
+├── <span class="name">README.md</span>                          <span class="cmt"># 하네스 개요</span>
+├── <span class="name">agents/</span>                            <span class="cmt"># 9 에이전트</span>
+│   ├── intent-classifier.md
+│   ├── planner.md
+│   ├── design-spec-analyzer.md     <span class="cmt"># Claude design 시안 분석</span>
+│   ├── page-builder.md
+│   ├── qa-inspector.md
+│   ├── bug-locator.md              <span class="cmt"># patch</span>
+│   ├── diff-analyzer.md            <span class="cmt"># redesign</span>
+│   ├── feedback-parser.md          <span class="cmt"># refine</span>
+│   └── harness-evaluator.md        <span class="cmt"># 메타 평가</span>
+├── <span class="name">skills/</span>
+│   ├── <span class="new">dev-flow/</span>                       <span class="cmt"># ⭐ 진입 오케스트레이터</span>
+│   ├── design-to-spec/             <span class="cmt"># 시안 → spec 절차</span>
+│   ├── next-implement/             <span class="cmt"># Next.js + Supabase 패턴</span>
+│   ├── quality-check/              <span class="cmt"># Supabase 정합성 + 디자인</span>
+│   ├── visual-diff/                <span class="cmt"># 시안 ↔ 페이지 픽셀 diff</span>
+│   ├── auto-commit/                <span class="cmt"># ClipBrief 커밋 컨벤션</span>
+│   ├── evaluate-harness/           <span class="cmt"># 메타 평가 사이클</span>
+│   └── (외부: vercel-*, web-design-guidelines)
+├── <span class="name">pipelines/</span>                         <span class="cmt"># 4종 YAML</span>
+│   ├── greenfield.yaml
+│   ├── patch.yaml
+│   ├── redesign.yaml
+│   └── refine.yaml
+├── <span class="name">scripts/</span>                           <span class="cmt"># 10개 (stdlib + Pillow)</span>
+│   ├── parse-input.py
+│   ├── retrieve-context.py
+│   ├── archive-workspace.py
+│   ├── gate-spec.py
+│   ├── track-tokens.py
+│   ├── visual-diff.py
+│   ├── summarize-{plan,spec,qa}.py
+│   └── sync-docs.sh
+├── <span class="name">hooks/</span>
+│   └── lint-on-save.sh             <span class="cmt"># apps/web/src .ts/.tsx 자동 ESLint</span>
+└── <span class="name">docs/</span>
+    ├── harness-structure.html      <span class="cmt"># 본 문서</span>
+    └── work-history/
+        ├── index.md                <span class="cmt"># 경량 검색 인덱스</span>
+        ├── tasks/{date}_{slug}/    <span class="cmt"># 영구 보존</span>
+        └── decisions/D-NNN_*.md
 
 <span class="name">_workspace/</span>                              <span class="cmt"># 진행 중 작업 (gitignore)</span>
-├── 00_user_intent.md
-├── 00_design.md                       <span class="cmt"># 시안 추출 (claude-design 모드)</span>
-├── 00_plan.md
-├── 03_qa_report.md
-└── harness_eval_report.md             <span class="cmt"># evaluate-harness 산출물</span>
+└── {date}_{slug}/
+    ├── inputs/                     <span class="cmt"># 첨부 시안 (HTML/이미지/스펙)</span>
+    ├── 00_user_intent.md
+    ├── 00_parsed_input.json
+    ├── 00_related_context.md
+    ├── 00_plan.md
+    ├── 01_design_spec.md           <span class="cmt"># design-spec-analyzer</span>
+    ├── 01_redesign_diff.md         <span class="cmt"># diff-analyzer (redesign)</span>
+    ├── 02_design_diff.md           <span class="cmt"># qa-inspector 2-way diff</span>
+    ├── 03_qa_report.md
+    └── token_usage.json
 </div>
     </section>
 
-    <!-- 3. 입력 모드 -->
-    <section id="input-modes">
-      <h2><span class="num">03</span>입력 모드 (3종)</h2>
+    <!-- 3. dev-flow -->
+    <section id="entry">
+      <h2><span class="num">03</span>진입점 — <code>dev-flow</code></h2>
 
-      <p>ClipBrief는 Figma URL을 받지 않는다. 모든 디자인 입력은 다음 3가지 모드 중 하나로 분류된다. 사용자 메시지를 본 메인 오케스트레이터가 즉시 판별하여 <code>build-page</code> 스킬에 전달한다.</p>
-
-      <div class="cards three">
-        <div class="card">
-          <h4>text <span class="card-tag text">자연어</span></h4>
-          <p class="role">자연어 기획만. 텍스트로 플로우/문구/정책 설명.</p>
-          <div class="io"><span class="label">스타일:</span> placeholder<br><span class="label">기준:</span> docs/design-system.md 기본 토큰</div>
-        </div>
-        <div class="card">
-          <h4>claude-design <span class="card-tag claude-design">시안</span></h4>
-          <p class="role">Claude design 출력. HTML / 이미지 / 텍스트 스펙.</p>
-          <div class="io"><span class="label">스타일:</span> full<br><span class="label">기준:</span> 시안의 색/타이포/간격 그대로 매핑</div>
-        </div>
-        <div class="card">
-          <h4>hybrid <span class="card-tag hybrid">혼합</span></h4>
-          <p class="role">자연어 + 시안. 텍스트=플로우 정본, 시안=UI 정본.</p>
-          <div class="io"><span class="label">스타일:</span> best-effort<br><span class="label">기준:</span> 시안 커버 영역만 full</div>
-        </div>
-      </div>
-
-      <div class="callout note">
-        <div class="callout-title">왜 별도 classifier 에이전트가 없는가</div>
-        Figma URL 같은 명시적 신호가 없고, 이미지/HTML 첨부 여부는 메인 오케스트레이터가 메시지를 받는 즉시 판단 가능하다. 별도 haiku 호출 비용을 피하고 즉시 분기.
-      </div>
-    </section>
-
-    <!-- 4. build-page 파이프라인 -->
-    <section id="build-page">
-      <h2><span class="num">04</span>build-page 파이프라인</h2>
-
-      <p>페이지/기능 구현 요청의 단일 오케스트레이터. <code>planner → page-builder → qa-inspector</code> 3단계.</p>
+      <p>모든 개발 요청의 단일 오케스트레이터. 파이프라인 선택부터 archive까지의 흐름을 관장한다.</p>
 
       <div class="mermaid-wrap">
 <div class="mermaid">
 flowchart LR
-  p0["Phase 0<br/>입력 정리<br/>(_workspace 준비)"] --> p1["Phase 1<br/>planner"]
-  p1 -.->|체크포인트 1<br/>Plan 확인| u1(("👤"))
-  u1 -.-> p2
-  p1 --> p2["Phase 2<br/>page-builder<br/>(typecheck + lint 포함)"]
-  p2 --> p3["Phase 3<br/>qa-inspector"]
-  p3 -.->|체크포인트 2<br/>QA 결과| u2(("👤"))
-  u2 -.-> p4
-  p3 --> fail{"FAIL == 0?"}
-  fail -->|예| p4["Phase 4<br/>완료 보고"]
-  fail -->|아니오| fix["page-builder<br/>(FAIL 피드백 재구현)"]
-  fix --> p3
+  s1["1. intent-classify"] --> s2["2. 사용자 확인<br/>(신뢰도 낮으면)"]
+  s2 --> s3["3. YAML 로드"]
+  s3 --> s4["4. prepare<br/>(slug 생성)"]
+  s4 --> s5["5. phase 실행<br/>(체크포인트/예산)"]
+  s5 --> s6["6. archive<br/>(사용자 확인 후)"]
+  s6 --> s7["7. 최종 보고"]
+  classDef step fill:#1f1f23,stroke:#2a2a30,color:#e8e8eb;
+  class s1,s2,s3,s4,s5,s6,s7 step;
+</div>
+      </div>
 
-  classDef agent fill:#1f1f23,stroke:#2997ff,color:#e8e8eb;
+      <h3>phase 실행 메커니즘</h3>
+      <table>
+        <thead>
+          <tr><th>타입</th><th>실행 방식</th><th>예시</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>script</code></td><td>Bash 툴로 Python 스크립트</td><td>parse-input.py, retrieve-context.py</td></tr>
+          <tr><td><code>agent</code></td><td>Task 툴로 서브에이전트 호출</td><td>planner, page-builder, qa-inspector</td></tr>
+          <tr><td><code>loop</code></td><td>body를 max_iter 반복 + until 평가</td><td>fix_loop (fix + qa_recheck)</td></tr>
+        </tbody>
+      </table>
+
+      <h3>제어 메커니즘</h3>
+      <div class="cards two">
+        <div class="card">
+          <h4>승인 게이트</h4>
+          <p class="role">checkpoint:true phase 후 AskUserQuestion 3옵션 (진행 / 코멘트 추가 / 재작성).</p>
+        </div>
+        <div class="card">
+          <h4>예산 가드 (사후)</h4>
+          <p class="role">누적 토큰 80% 알림, 100% 의무 확인. 강제 중단 X.</p>
+        </div>
+        <div class="card">
+          <h4>fix_loop 평가</h4>
+          <p class="role">매 iter 후 summarize-qa.py JSON의 fail_count로 until 평가. max_iter 도달 시 사용자 보고.</p>
+        </div>
+        <div class="card">
+          <h4>에러 핸들링</h4>
+          <p class="role">script 실패 1회 재시도, agent 예외 사용자 보고, backpressure 1회 자기 수정 후 fix_loop.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. intent-classifier -->
+    <section id="classifier">
+      <h2><span class="num">04</span>의도 분류 — <code>intent-classifier</code></h2>
+
+      <p>haiku 모델로 빠른 분류. <code>.claude/pipelines/*.yaml</code>의 trigger 섹션을 읽고 점수 계산.</p>
+
+      <h3>핵심 신호</h3>
+      <p>ClipBrief는 Figma를 사용하지 않으므로 디자인 입력 신호는 <strong>첨부 파일 확장자</strong>로 판별한다 (<code>.html</code>, <code>.png</code>, <code>.jpg</code>, <code>.svg</code>, 시안 <code>.md</code>).</p>
+
+      <h3>의사결정 트리</h3>
+      <div class="mermaid-wrap">
+<div class="mermaid">
+flowchart TD
+  start(["사용자 메시지"]) --> q1{"코드 작업<br/>의도?"}
+  q1 -->|아니오| adhoc["ad-hoc"]
+  q1 -->|예| q2{"Claude design<br/>시안 첨부?"}
+  q2 -->|있음| q3{"기존 라우트?"}
+  q3 -->|기존| redesign["redesign"]
+  q3 -->|신규| greenfield_d["greenfield<br/>(design)"]
+  q2 -->|없음| q4{"직전 슬러그<br/>참조 + 보정?"}
+  q4 -->|예| refine["refine"]
+  q4 -->|아니오| q5{"버그 키워드<br/>+ 기존 라우트?"}
+  q5 -->|예| patch["patch"]
+  q5 -->|아니오| greenfield_t["greenfield<br/>(text)"]
+
+  classDef leaf fill:#1f1f23,stroke:#0066cc,color:#0066cc;
+  classDef ad fill:#1f1f23,stroke:#5c5c63,color:#8e8e94;
+  class greenfield_d,greenfield_t,patch,redesign,refine leaf;
+  class adhoc ad;
+</div>
+      </div>
+
+      <h3>출력 JSON</h3>
+<pre><code>{
+  "pipeline": "greenfield|patch|redesign|refine|ad-hoc",
+  "confidence": 0.0,
+  "reasoning": "결정 근거 1-2줄",
+  "route_hint": "today 또는 articles/[slug] 또는 null",
+  "slug_hint": "today-brief-redesign 또는 null",
+  "mode_hint": "design|text|hybrid 또는 null",
+  "alternatives": ["다음 가능한 파이프라인 1-2개"],
+  "previous_slug_candidates": ["2026-05-14_xxx"],
+  "signals": {
+    "has_design_attachment": true,
+    "attachment_types": ["html", "png"],
+    "route_exists": false,
+    "matched_keywords": ["만들어줘"],
+    "references_last_slug": false
+  }
+}</code></pre>
+
+      <h3>신뢰도별 처리</h3>
+      <table>
+        <thead><tr><th>confidence</th><th>처리</th></tr></thead>
+        <tbody>
+          <tr><td><code>≥ 0.8</code></td><td>자동 진행, 한 줄 보고</td></tr>
+          <tr><td><code>0.5 ~ 0.8</code></td><td>단일 확인 질문</td></tr>
+          <tr><td><code>&lt; 0.5</code></td><td>후보 2-3개 제시</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 5. 파이프라인 -->
+    <section id="pipelines">
+      <h2><span class="num">05</span>4종 파이프라인</h2>
+
+      <!-- greenfield -->
+      <div class="pipeline-hdr">
+        <h3>5.1 greenfield</h3>
+        <span class="card-tag greenfield">신규</span>
+        <span class="desc">신규 페이지/기능 구현 (Claude design 시안 또는 자연어 기획)</span>
+      </div>
+
+      <div class="mermaid-wrap">
+<div class="mermaid">
+flowchart LR
+  p1["prepare<br/>(parse-input)"] --> p2["retrieve_context"]
+  p2 --> p3["plan<br/>📍 planner"]
+  p3 -.->|체크포인트 1| u1(("👤"))
+  u1 -.-> p4
+  p3 --> p4{"mode<br/>== text?"}
+  p4 -->|design/hybrid| p5["design_analyze<br/>📍 design-spec-analyzer"]
+  p4 -->|text| p6
+  p5 -.->|체크포인트 2| u2(("👤"))
+  u2 -.-> p6
+  p5 --> p6["build<br/>📍 page-builder"]
+  p6 --> p7["qa<br/>📍 qa-inspector"]
+  p7 --> p8{"fail == 0?"}
+  p8 -->|예| p9["archive"]
+  p8 -->|아니오| p10["fix_loop<br/>(max 2)"]
+  p10 --> p7
+
+  classDef agent fill:#1f2d3d,stroke:#0066cc,color:#e8e8eb;
   classDef script fill:#1f1f23,stroke:#2a2a30,color:#8e8e94;
   classDef user fill:#1f2f1f,stroke:#4ade80,color:#4ade80;
-  class p1,p2,p3,fix agent;
-  class p0,p4 script;
+  class p3,p5,p6,p7,p10 agent;
+  class p1,p2,p9 script;
   class u1,u2 user;
 </div>
       </div>
 
-      <h3>Phase별 산출물</h3>
-      <table>
-        <thead><tr><th>Phase</th><th>주체</th><th>입력</th><th>출력</th></tr></thead>
-        <tbody>
-          <tr><td>0. 입력 정리</td><td>오케스트레이터</td><td>사용자 메시지</td><td><code>00_user_intent.md</code> · <code>00_design.md</code> (있을 때)</td></tr>
-          <tr><td>1. 계획</td><td><strong>planner</strong></td><td>00_user_intent + 00_design</td><td><code>00_plan.md</code> (입력 모드 / 스타일링 / FSD 적용 명시)</td></tr>
-          <tr><td>2. 구현</td><td><strong>page-builder</strong></td><td>00_plan + 시안</td><td><code>apps/web/src/app/{route}/**</code></td></tr>
-          <tr><td>3. 검증</td><td><strong>qa-inspector</strong></td><td>구현 코드 + 00_plan</td><td><code>03_qa_report.md</code></td></tr>
-          <tr><td>4. 완료</td><td>오케스트레이터</td><td>03_qa_report</td><td>사용자 보고</td></tr>
-        </tbody>
-      </table>
-
-      <h3>체크포인트</h3>
-      <div class="cards two">
-        <div class="card">
-          <h4>체크포인트 1 — Plan 확인</h4>
-          <p class="role">계획서의 입력 모드 / 라우트 / 스타일링 / FSD 적용 / Supabase 호출 / 페이지 플로우 / 디렉토리 구조를 사용자에게 요약 보고. 승인 시 Phase 2 진행. 수정 시 planner 재호출.</p>
-        </div>
-        <div class="card">
-          <h4>체크포인트 2 — QA 결과</h4>
-          <p class="role">FAIL 항목 + WARN 항목 보고. FAIL 있으면 page-builder 재호출(피드백 포함) → Phase 3 재실행. FAIL 0건 시 완료. FAIL 3회 반복 시 사용자 보고.</p>
-        </div>
-      </div>
-
       <div class="callout">
-        <div class="callout-title">안전 규칙</div>
-        시크릿/credentials가 시안에 포함되면 즉시 중단. QA FAIL이 3회 반복되면 사용자에게 보고 후 진행 방식 협의.
+        <div class="callout-title">예산 / 산출물</div>
+        총 토큰 1.5M · 총 시간 30분 · 산출물: <code>00_plan.md</code> · <code>01_design_spec.md</code> · <code>03_qa_report.md</code> · 코드 <code>apps/web/src/app/{route}/**</code>
       </div>
-    </section>
 
-    <!-- 5. evaluate-harness -->
-    <section id="evaluate-harness">
-      <h2><span class="num">05</span>메타 하네스 (evaluate-harness)</h2>
-
-      <p><strong>하네스 자체를 평가·개선</strong>하는 두 번째 파이프라인. <code>harness-evaluator</code> 에이전트가 에이전트/스킬 정의 품질을 평가하고, 오케스트레이터가 직접 수정한 뒤 재평가한다. ClipBrief가 Gunban 대비 가장 크게 확장된 영역.</p>
+      <!-- patch -->
+      <div class="pipeline-hdr">
+        <h3>5.2 patch</h3>
+        <span class="card-tag patch">버그</span>
+        <span class="desc">기존 라우트 + 버그 수정 (디자인 변경 없음)</span>
+      </div>
 
       <div class="mermaid-wrap">
 <div class="mermaid">
 flowchart LR
-  s1["Phase 1<br/>준비"] --> s2["Phase 2<br/>harness-evaluator<br/>(평가 보고서)"]
-  s2 -.->|체크포인트<br/>수정 승인| u1(("👤"))
-  u1 -.-> s3
-  s2 --> s3["Phase 3<br/>사용자 보고"]
-  s3 --> s4["Phase 4<br/>오케스트레이터<br/>직접 수정"]
-  s4 --> s5{"FAIL 수정?"}
-  s5 -->|예| s6["Phase 5<br/>재평가"]
-  s6 --> s5
-  s5 -->|아니오 / max 2회| s7["Phase 6<br/>정리 + 보고"]
-  s7 --> sync["sync-docs.sh<br/>(자동 배포)"]
+  p1["prepare"] --> p2["retrieve_context"]
+  p2 --> p3["locate<br/>📍 bug-locator"]
+  p3 -.->|체크포인트| u1(("👤"))
+  u1 -.-> p4
+  p3 --> p4["fix<br/>📍 page-builder"]
+  p4 --> p5["qa<br/>📍 qa-inspector<br/>(좁은 검증)"]
+  p5 --> p6{"fail == 0?"}
+  p6 -->|예| p7["archive"]
+  p6 -->|아니오| p8["fix_loop<br/>(max 1)"]
+  p8 --> p5
 
   classDef agent fill:#3d1f1f,stroke:#f87171,color:#e8e8eb;
   classDef script fill:#1f1f23,stroke:#2a2a30,color:#8e8e94;
   classDef user fill:#1f2f1f,stroke:#4ade80,color:#4ade80;
-  classDef deploy fill:#1f1f3d,stroke:#2997ff,color:#e8e8eb;
-  class s2,s4,s6 agent;
-  class s1,s3,s7 script;
+  class p3,p4,p5,p8 agent;
+  class p1,p2,p7 script;
   class u1 user;
-  class sync deploy;
 </div>
       </div>
 
-      <h3>평가 체크리스트 (4영역)</h3>
-      <table>
-        <thead><tr><th>영역</th><th>점검 항목</th></tr></thead>
-        <tbody>
-          <tr><td><strong>A. 에이전트 정의</strong></td><td>역할 명확성 · 입출력 프로토콜 · 도구 사용 · 협업 규칙 · 에러 핸들링 · 모델 선택 · 스킬 참조 유효성</td></tr>
-          <tr><td><strong>B. 스킬 정의</strong></td><td>트리거 명확성 · 워크플로우 완전성 · 코드 예시 · 에러 핸들링 · 데이터 흐름 · 스킬 간 중복</td></tr>
-          <tr><td><strong>C. 파이프라인 정합성</strong></td><td>입출력 연결 · 파일 경로 일관성 · 에이전트 순서 · 피드백 루프 종료 조건 · 데드 코드</td></tr>
-          <tr><td><strong>D. CLAUDE.md 정합성</strong></td><td>규칙 반영 · 최신성 · 중복 최소화</td></tr>
-        </tbody>
-      </table>
+      <div class="callout">
+        <div class="callout-title">예산 / 핵심 차이</div>
+        총 토큰 500k · 시간 15분 · <strong>bug-locator</strong>가 좁은 수정 범위 + 재현 시나리오 + 회귀 점검 영역을 명시. ClipBrief에서는 Supabase 클라이언트 분기/error 분기/RSC 경계/ISR 정책이 주요 검토 대상.
+      </div>
 
-      <div class="callout note">
-        <div class="callout-title">메타 워크플로우의 마지막 단계: docs 동기화</div>
-        <code>harness-evaluator</code>가 하네스 구조를 바꾸면, Phase 7에서 본 HTML 정본을 갱신하고 <code>sync-docs.sh</code>를 호출하여 GitHub Pages에 반영한다. 자세한 자동화 구조는 §12 참조.
+      <!-- redesign -->
+      <div class="pipeline-hdr">
+        <h3>5.3 redesign</h3>
+        <span class="card-tag redesign">디자인 변경</span>
+        <span class="desc">기존 페이지에 새 Claude design 시안 반영</span>
+      </div>
+
+      <div class="mermaid-wrap">
+<div class="mermaid">
+flowchart LR
+  p1["prepare"] --> p2["retrieve_context"]
+  p2 --> p3["design_analyze<br/>📍 design-spec-analyzer"]
+  p3 -.->|체크포인트 1| u1(("👤"))
+  u1 -.-> p4
+  p3 --> p4["diff_analyze<br/>📍 diff-analyzer<br/>(+ visual-diff 사전)"]
+  p4 -.->|체크포인트 2| u2(("👤"))
+  u2 -.-> p5
+  p4 --> p5["update<br/>📍 page-builder"]
+  p5 --> p6["qa<br/>📍 qa-inspector<br/>(시각 diff 중점)"]
+  p6 --> p7{"fail == 0?"}
+  p7 -->|예| p8["archive"]
+  p7 -->|아니오| p9["fix_loop<br/>(max 2)"]
+  p9 --> p6
+
+  classDef agent fill:#1f2d3d,stroke:#0066cc,color:#e8e8eb;
+  classDef script fill:#1f1f23,stroke:#2a2a30,color:#8e8e94;
+  classDef user fill:#1f2f1f,stroke:#4ade80,color:#4ade80;
+  class p3,p4,p5,p6,p9 agent;
+  class p1,p2,p8 script;
+  class u1,u2 user;
+</div>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">예산 / 핵심 차이</div>
+        총 토큰 1.2M · <strong>diff-analyzer</strong>가 신규 spec ↔ 기존 코드 차이를 STRUCT/ADD/REMOVE/PROP/STYLE/RESP/DATA 7분류로 정리 + visual-diff 사전 호출 → page-builder가 변경 영역만 좁게 업데이트.
+      </div>
+
+      <!-- refine -->
+      <div class="pipeline-hdr">
+        <h3>5.4 refine</h3>
+        <span class="card-tag refine">보정</span>
+        <span class="desc">직전 작업 보정 (사용자 피드백 반영)</span>
+      </div>
+
+      <div class="mermaid-wrap">
+<div class="mermaid">
+flowchart LR
+  p1["prepare"] --> p2["parse_feedback<br/>📍 feedback-parser"]
+  p2 -.->|체크포인트| u1(("👤"))
+  u1 -.-> p3
+  p2 --> p3["focused_fix<br/>📍 page-builder"]
+  p3 --> p4["qa<br/>📍 qa-inspector"]
+  p4 --> p5{"fail == 0?"}
+  p5 -->|예| p6["archive<br/>(refines: 명시)"]
+  p5 -->|아니오| p7["fix_loop<br/>(max 1)"]
+  p7 --> p4
+
+  classDef agent fill:#3d2920,stroke:#fb923c,color:#e8e8eb;
+  classDef script fill:#1f1f23,stroke:#2a2a30,color:#8e8e94;
+  classDef user fill:#1f2f1f,stroke:#4ade80,color:#4ade80;
+  class p2,p3,p4,p7 agent;
+  class p1,p6 script;
+  class u1 user;
+</div>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">예산 / 핵심 차이</div>
+        총 토큰 700k · <strong>feedback-parser</strong>가 사용자 피드백을 DESIGN/BEHAVIOR/COPY/LAYOUT/RESP/MISSING/EXTRA 카테고리로 분해 + 직전 task 컨텍스트와 매핑. task.md frontmatter에 <code>refines: {이전 slug}</code> 자동 기록.
       </div>
     </section>
 
@@ -450,30 +589,55 @@ flowchart LR
 
       <div class="cards two">
         <div class="card">
+          <h4>intent-classifier <span class="card-tag haiku">haiku</span></h4>
+          <p class="role">파이프라인 라우팅. trigger 신호 점수 계산.</p>
+          <div class="io"><span class="label">in:</span> 사용자 메시지<br><span class="label">out:</span> JSON (pipeline + confidence + 후보)</div>
+        </div>
+        <div class="card">
           <h4>planner <span class="card-tag opus">opus</span></h4>
-          <p class="role">입력 모드 판별 + 페이지 플로우 + Supabase 매핑 + 부분 FSD 적용 판단 + 스타일링 범위 결정.</p>
-          <div class="io"><span class="label">in:</span> 00_user_intent.md + 00_design.md<br><span class="label">out:</span> 00_plan.md</div>
+          <p class="role">구현 계획. 부분 FSD 적용 여부, Supabase 매핑, 라우트 추정, 스타일링 범위.</p>
+          <div class="io"><span class="label">in:</span> 00_parsed_input + 00_related_context<br><span class="label">out:</span> 00_plan.md</div>
         </div>
         <div class="card">
-          <h4>page-builder <span class="card-tag opus">opus · max</span></h4>
-          <p class="role">Next.js 15 페이지 구현. Tailwind 3.4 + Apple 톤. Supabase 직접 호출. 부분 FSD (계획 yes일 때만).</p>
-          <div class="io"><span class="label">in:</span> 00_plan + 00_design<br><span class="label">out:</span> apps/web/src/app/{route}/**</div>
+          <h4>design-spec-analyzer <span class="card-tag opus">opus</span></h4>
+          <p class="role">Claude design 시안(HTML/이미지/스펙) 또는 자연어 → 구현 스펙. 노드 위계 + 정량 표 + 컴포넌트 매핑.</p>
+          <div class="io"><span class="label">in:</span> inputs/* + 00_plan.md<br><span class="label">out:</span> 01_design_spec.md</div>
         </div>
         <div class="card">
-          <h4>qa-inspector <span class="card-tag opus">opus · max</span></h4>
-          <p class="role">빌드 3종(typecheck/lint/build) + Supabase 정합성 + 디자인 충실도 + FSD 준수 + 코드 컨벤션.</p>
-          <div class="io"><span class="label">in:</span> 코드 + 00_plan + 00_design<br><span class="label">out:</span> 03_qa_report.md</div>
+          <h4>page-builder <span class="card-tag opus">opus</span></h4>
+          <p class="role">Next.js 페이지 구현. Supabase 직접 호출, Apple 톤 토큰, 부분 FSD.</p>
+          <div class="io"><span class="label">in:</span> 00_plan + 01_design_spec (or 보고서)<br><span class="label">out:</span> apps/web/src/app/{route}/**</div>
         </div>
         <div class="card">
-          <h4>harness-evaluator <span class="card-tag opus meta">메타</span></h4>
-          <p class="role">에이전트/스킬 정의 품질 평가. 체크리스트 A~D 순회 + 교차 검증 + CLAUDE.md 정합성.</p>
-          <div class="io"><span class="label">in:</span> .claude/agents/* + .claude/skills/* + CLAUDE.md<br><span class="label">out:</span> harness_eval_report.md</div>
+          <h4>qa-inspector <span class="card-tag opus">opus</span></h4>
+          <p class="role">빌드 3종 + Supabase 정합성 + spec ↔ 코드 2-way diff + visual-diff (조건부).</p>
+          <div class="io"><span class="label">in:</span> 코드 + 01_design_spec<br><span class="label">out:</span> 02_design_diff.md + 03_qa_report.md</div>
+        </div>
+        <div class="card">
+          <h4>bug-locator <span class="card-tag opus">opus</span></h4>
+          <p class="role">버그 위치 + 원인 가설 + 수정 범위. patch 파이프라인 첫 단계.</p>
+          <div class="io"><span class="label">in:</span> 00_user_intent (버그 보고)<br><span class="label">out:</span> 00_bug_report.md</div>
+        </div>
+        <div class="card">
+          <h4>diff-analyzer <span class="card-tag opus">opus</span></h4>
+          <p class="role">신규 spec ↔ 기존 코드 7분류 차이. redesign 파이프라인 핵심.</p>
+          <div class="io"><span class="label">in:</span> 01_design_spec + 기존 apps/web/src<br><span class="label">out:</span> 01_redesign_diff.md</div>
+        </div>
+        <div class="card">
+          <h4>feedback-parser <span class="card-tag opus">opus</span></h4>
+          <p class="role">피드백 항목화 + 직전 작업 매핑. refine 파이프라인 첫 단계.</p>
+          <div class="io"><span class="label">in:</span> 00_user_intent + 직전 task<br><span class="label">out:</span> 00_feedback.md</div>
+        </div>
+        <div class="card">
+          <h4>harness-evaluator <span class="card-tag opus">opus</span></h4>
+          <p class="role">하네스 구성(에이전트·스킬·파이프라인) 자기 평가. evaluate-harness 스킬에서 호출.</p>
+          <div class="io"><span class="label">in:</span> .claude/ 전체<br><span class="label">out:</span> _workspace/harness_eval_report.md</div>
         </div>
       </div>
 
       <div class="callout note">
-        <div class="callout-title">모델 통일 — 모두 opus</div>
-        Gunban은 intent-classifier만 haiku였지만, ClipBrief는 별도 classifier 에이전트가 없으므로 모든 에이전트가 opus. page-builder / qa-inspector는 <code>effort: max</code>로 상향 (빌드 검증 + 시안 충실도 정량 비교가 정밀해야 함).
+        <div class="callout-title">왜 intent-classifier만 haiku인가</div>
+        단순 분류 작업. 깊은 추론 불필요. 응답 속도와 비용을 우선. 다른 모든 에이전트는 도메인 추론이 필요해 opus.
       </div>
     </section>
 
@@ -481,175 +645,202 @@ flowchart LR
     <section id="skills">
       <h2><span class="num">07</span>스킬 카탈로그</h2>
 
-      <p>스킬은 "어떻게 하는가"를 담는 절차 문서. 에이전트가 실행 시 Read하거나, 메인 오케스트레이터가 트리거 단어를 듣고 호출한다.</p>
+      <p>스킬은 "어떻게 하는가"를 담는 절차 문서. 에이전트가 실행 시 Read해서 따른다.</p>
 
       <div class="cards two">
         <div class="card">
-          <h4>build-page <span class="card-tag">진입</span></h4>
-          <p class="role">페이지/기능 구현 오케스트레이터. planner → page-builder → qa-inspector 4-Phase + 체크포인트 2개.</p>
-          <div class="pills"><span class="pill">163줄</span><span class="pill">트리거: "페이지 구현", "화면 만들어줘"</span></div>
+          <h4>dev-flow <span class="card-tag">진입</span></h4>
+          <p class="role">⭐ 모든 코드 작업의 단일 진입점. intent-classify → 파이프라인 실행 → archive까지.</p>
+          <div class="pills"><span class="pill">오케스트레이터</span><span class="pill">4종 파이프라인</span></div>
         </div>
         <div class="card">
-          <h4>evaluate-harness <span class="card-tag meta">메타 진입</span></h4>
-          <p class="role">하네스 평가/개선 오케스트레이터. harness-evaluator → 사용자 승인 → 직접 수정 → 재평가 (최대 2회).</p>
-          <div class="pills"><span class="pill">151줄</span><span class="pill">트리거: "하네스 평가", "에이전트 점검"</span></div>
+          <h4>design-to-spec <span class="card-tag">절차</span></h4>
+          <p class="role">HTML/이미지/스펙/자연어 → 01_design_spec.md. 노드 위계 + 정량 표 + 자기 점검 4항목.</p>
+          <div class="pills"><span class="pill">design-spec-analyzer 호출</span></div>
         </div>
         <div class="card">
           <h4>next-implement <span class="card-tag">절차</span></h4>
-          <p class="role">Next.js 15 + Supabase + 부분 FSD 구현 패턴. 클라이언트 분기, Zod 검증, Tailwind + Apple 톤.</p>
-          <div class="pills"><span class="pill">186줄</span><span class="pill">page-builder가 참조</span></div>
+          <p class="role">Next.js 15 + Supabase + 부분 FSD 구현 패턴. 클라이언트 분기, Zod 검증, Apple 톤 토큰.</p>
+          <div class="pills"><span class="pill">page-builder 호출</span></div>
         </div>
         <div class="card">
           <h4>quality-check <span class="card-tag">절차</span></h4>
-          <p class="role">빌드 검증(typecheck/lint/build) + Supabase 정합성 + 디자인 충실도 + FSD 준수.</p>
-          <div class="pills"><span class="pill">146줄</span><span class="pill">qa-inspector가 참조</span></div>
+          <p class="role">빌드 3종 + Supabase 정합성 + spec 2-way diff + 부분 FSD 준수 + 컨벤션.</p>
+          <div class="pills"><span class="pill">qa-inspector 호출</span></div>
+        </div>
+        <div class="card">
+          <h4>visual-diff <span class="card-tag">절차</span></h4>
+          <p class="role">Playwright + Claude design 시안 이미지 + pixelmatch. 시안 이미지가 있을 때만.</p>
+          <div class="pills"><span class="pill">qa·diff-analyzer 호출</span></div>
         </div>
         <div class="card">
           <h4>auto-commit <span class="card-tag">절차</span></h4>
-          <p class="role">변경사항을 작업 단위로 분할 + 한국어 커밋 메시지. Co-Authored-By 미사용. push 자동 X.</p>
-          <div class="pills"><span class="pill">144줄</span><span class="pill">트리거: "커밋해줘"</span></div>
+          <p class="role">ClipBrief 커밋 컨벤션(<code>&lt;type&gt;: &lt;한국어 요약&gt;</code>) 기반 작업 단위 분할. Co-Authored-By 금지, push 자동 X.</p>
+          <div class="pills"><span class="pill">사용자 호출</span></div>
         </div>
         <div class="card">
-          <h4>외부 스킬 (symlink) <span class="card-tag shared">참조</span></h4>
-          <p class="role">vercel-react-best-practices, vercel-composition-patterns. 신규 컴포넌트 작성 / 성능 중요 페이지에서 참조.</p>
-          <div class="pills"><span class="pill">.agents/skills/</span><span class="pill">상황별 참조</span></div>
+          <h4>evaluate-harness <span class="card-tag meta">메타</span></h4>
+          <p class="role">harness-evaluator로 평가 → 사용자 확인 → 수정 → 재평가 사이클. 최대 2회.</p>
+          <div class="pills"><span class="pill">harness-evaluator 호출</span></div>
+        </div>
+        <div class="card">
+          <h4>외부 스킬 <span class="card-tag shared">참조</span></h4>
+          <p class="role">vercel-composition-patterns, vercel-react-best-practices, web-design-guidelines (심볼릭 링크).</p>
+          <div class="pills"><span class="pill">상황별 참조</span></div>
         </div>
       </div>
     </section>
 
-    <!-- 8. 훅 -->
-    <section id="hooks">
-      <h2><span class="num">08</span>훅</h2>
+    <!-- 8. 스크립트 -->
+    <section id="scripts">
+      <h2><span class="num">08</span>스크립트</h2>
 
-      <p>Claude Code의 <code>hooks</code> 메커니즘으로 특정 도구 호출 후 자동 실행되는 셸 스크립트. <code>~/.claude/settings.json</code> 또는 프로젝트 <code>.claude/settings.local.json</code>에서 매핑.</p>
+      <p>Python stdlib + Pillow만 사용. dev-flow가 Bash 툴로 호출한다.</p>
 
       <table>
-        <thead><tr><th>훅</th><th>발동 시점</th><th>역할</th></tr></thead>
+        <thead>
+          <tr><th>스크립트</th><th>역할</th><th>출력</th></tr>
+        </thead>
         <tbody>
-          <tr><td><code>lint-on-save.sh</code></td><td>Edit/Write 후</td><td><code>apps/web/src/</code> 하위 .ts/.tsx 수정 시 ESLint 자동 실행. 빠른 피드백.</td></tr>
-          <tr><td><code>sync-docs-on-change.sh</code> <span class="card-tag meta">NEW</span></td><td>Edit/Write 후</td><td>정본 HTML(<code>.claude/docs/harness-structure.html</code>) 변경 시 <code>sync-docs.sh</code> 자동 호출 → GitHub Pages 갱신.</td></tr>
+          <tr><td><code>parse-input.py</code></td><td>입력 파싱, 시안 파일 분류, ClipBrief 라우트 추정, 슬러그 생성, 워크스페이스 디렉토리 + inputs/ 복사</td><td>00_parsed_input.json + 00_user_intent.md</td></tr>
+          <tr><td><code>retrieve-context.py</code></td><td>work-history에서 route/tag/table 매칭으로 관련 task 자동 검색</td><td>00_related_context.md</td></tr>
+          <tr><td><code>gate-spec.py</code></td><td>design_analyze 후 자기 점검 4항목 자동 게이트</td><td>JSON (passed + failed_checks)</td></tr>
+          <tr><td><code>visual-diff.py</code></td><td>Pillow로 이미지 픽셀 diff %. threshold 초과 시 exit 1</td><td>JSON + diff 시각화 PNG</td></tr>
+          <tr><td><code>track-tokens.py</code></td><td>phase별 토큰/시간 누적 (chars/3.5 best-effort 추정)</td><td>token_usage.json 누적</td></tr>
+          <tr><td><code>summarize-plan.py</code></td><td>00_plan.md → 체크포인트용 컴팩트 JSON 요약</td><td>JSON</td></tr>
+          <tr><td><code>summarize-spec.py</code></td><td>01_design_spec.md 요약</td><td>JSON</td></tr>
+          <tr><td><code>summarize-qa.py</code></td><td>03_qa_report.md → fail/warn/pass + 빌드 상태</td><td>JSON (fail_count 포함 → fix_loop 평가에 사용)</td></tr>
+          <tr><td><code>archive-workspace.py</code></td><td>_workspace/{slug}/ → work-history/tasks/{slug}/ 이동 + index 갱신</td><td>task.md (평가 메트릭 포함)</td></tr>
+          <tr><td><code>sync-docs.sh</code></td><td>본 HTML → clipbrief-harness-docs repo 자동 동기화 + GitHub Pages 배포</td><td>(배포만)</td></tr>
         </tbody>
       </table>
     </section>
 
-    <!-- 9. 부분 FSD -->
-    <section id="fsd">
-      <h2><span class="num">09</span>부분 FSD 정책</h2>
-
-      <p>ClipBrief는 페이지마다 FSD 레이어 도입 여부가 다르다. <code>planner</code>가 다음 기준으로 판단해 <code>00_plan.md</code> 첫 줄에 <code>FSD 적용: yes | no</code>로 명시한다.</p>
-
-      <div class="cards two">
-        <div class="card">
-          <h4>FSD 적용 (yes)</h4>
-          <ul style="margin: 6px 0; padding-left: 20px; color: var(--text-dim); font-size: 13px;">
-            <li>다단계 폼/플로우 있음</li>
-            <li>POST/PATCH 등 변동 액션 3개 이상</li>
-            <li>SSR 조회 + 클라이언트 변동 혼합</li>
-            <li>상태 분기 5개 이상</li>
-            <li>어드민/디버그 페이지</li>
-          </ul>
-        </div>
-        <div class="card">
-          <h4>FSD 미적용 (no)</h4>
-          <ul style="margin: 6px 0; padding-left: 20px; color: var(--text-dim); font-size: 13px;">
-            <li>단순 SSR 표시 (today, articles 등)</li>
-            <li>클라이언트 변동 없음</li>
-            <li>컴포넌트 5개 이하</li>
-          </ul>
-        </div>
-      </div>
-
-      <h3>FSD 적용 시 디렉토리</h3>
-<pre><code>apps/web/src/app/{route}/
-├── page.tsx          ← 엔트리 (SSR/Suspense)
-├── hooks/            ← 클라이언트 훅
-├── model/            ← Zod 스키마, 타입
-├── ui/               ← 페이지 전용 표시 컴포넌트
-├── entities/         ← Supabase 조회 (server/client)
-└── feature/          ← 변동 액션 (POST/PATCH/DELETE)</code></pre>
-
-      <h3>FSD 미적용 시</h3>
-<pre><code>apps/web/src/app/{route}/
-├── page.tsx          ← SSR fetch + UI
-└── (필요 시) components/  ← 페이지 전용 sub-component</code></pre>
-
-      <h3>레이어 방향 규칙 (qa-inspector 검증)</h3>
-      <table>
-        <thead><tr><th>위반</th><th>심각도</th></tr></thead>
-        <tbody>
-          <tr><td><code>entities/</code> 컴포넌트가 변동 액션 직접 호출</td><td>FAIL → <code>feature/</code>로 이동</td></tr>
-          <tr><td><code>ui/</code> 컴포넌트가 Supabase 직접 호출</td><td>FAIL → <code>entities/</code> 또는 <code>feature/</code>로 이동</td></tr>
-          <tr><td><code>model/</code>이 컴포넌트 export</td><td>WARN → <code>ui/</code>로 분리</td></tr>
-          <tr><td>FSD 미적용 페이지가 복잡해짐 (컴포넌트 10+ 또는 변동 액션 3+)</td><td>WARN — FSD 도입 권장</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <!-- 10. Supabase -->
+    <!-- 9. Supabase -->
     <section id="supabase">
-      <h2><span class="num">10</span>Supabase 클라이언트 분기</h2>
+      <h2><span class="num">09</span>Supabase 클라이언트 분기</h2>
 
-      <p>ClipBrief는 Supabase codegen을 사용하지 않는다. 호출은 <code>supabase.from('테이블').select(...)</code> 형태로 직접 작성하며, 다음 4종 클라이언트를 호출 위치에 따라 분기한다.</p>
+      <p>ClipBrief는 Supabase codegen을 사용하지 않는다. <code>supabase.from('테이블').select(...)</code>를 직접 작성하며, 컨텍스트에 따라 3종 클라이언트 중 하나를 선택한다.</p>
 
       <table>
-        <thead><tr><th>클라이언트</th><th>용도</th><th>호출 위치</th><th>주의</th></tr></thead>
+        <thead><tr><th>클라이언트</th><th>import</th><th>용도</th><th>주의</th></tr></thead>
         <tbody>
-          <tr><td><code>supabase-ssr</code></td><td>인증 컨텍스트 필요 (관리자, 사용자별 데이터)</td><td>Server Component / <code>cookies()</code></td><td>cron / API route에서 사용 시 WARN</td></tr>
-          <tr><td><code>supabase-public</code></td><td>공개 데이터 (인증 무관)</td><td>Server Component (캐시 가능)</td><td>인증 컨텍스트 필요한 곳에서 사용 시 WARN</td></tr>
-          <tr><td><code>supabase-admin</code></td><td>서비스 키 (전체 권한)</td><td>API route / cron handler</td><td><strong>'use client' 컴포넌트에서 사용 시 즉시 FAIL</strong> (service key 노출)</td></tr>
-          <tr><td><code>createBrowserClient</code></td><td>클라이언트 사이드</td><td><code>'use client'</code> 컴포넌트</td><td><code>@supabase/ssr</code>에서 직접 import</td></tr>
+          <tr>
+            <td><code>ssrDb</code></td>
+            <td><code>@/lib/supabase-ssr</code></td>
+            <td>Server Component, 인증 컨텍스트 필요 (관리자, 사용자별 데이터)</td>
+            <td><code>await ssrDb()</code> 형태</td>
+          </tr>
+          <tr>
+            <td><code>publicDb</code></td>
+            <td><code>@/lib/supabase-public</code></td>
+            <td>공개 데이터, ISR 조합 (today, articles, videos 등)</td>
+            <td>가장 흔한 케이스</td>
+          </tr>
+          <tr>
+            <td><code>adminDb</code></td>
+            <td><code>@/lib/supabase-admin</code></td>
+            <td>API route / cron 전용 (service key)</td>
+            <td><strong>'use client' 컴포넌트 import 금지 (service key 노출)</strong></td>
+          </tr>
         </tbody>
       </table>
 
       <div class="callout warn">
-        <div class="callout-title">qa-inspector가 가장 먼저 검증하는 것</div>
-        클라이언트 컴포넌트에서 <code>supabase-admin</code>이 import되면 즉시 FAIL — service role key가 번들에 포함되어 외부 노출되므로 보안 incident.
+        <div class="callout-title">qa-inspector가 잡는 Supabase 정합성</div>
+        <ul>
+          <li><code>F-S-1</code>: <code>'use client'</code>에서 <code>supabase-admin</code> import (FAIL)</li>
+          <li><code>F-S-2</code>: <code>{ data, error }</code>의 <code>error</code> 분기 누락 (FAIL)</li>
+          <li><code>F-S-3</code>: <code>.select('*')</code> 컬럼 미명시 (FAIL)</li>
+          <li><code>F-S-4</code>: 잘못된 클라이언트 선택 (FAIL)</li>
+          <li><code>F-S-5</code>: <code>process.env.X</code> 직접 접근 (env Zod 우회) (FAIL)</li>
+          <li><code>W-S-1</code>: 단일 row 보장 못 하는데 <code>.single()</code> (WARN)</li>
+          <li><code>W-S-2</code>: 공개 페이지인데 <code>revalidate</code> 미설정 (WARN)</li>
+        </ul>
       </div>
+    </section>
+
+    <!-- 10. FSD -->
+    <section id="fsd">
+      <h2><span class="num">10</span>부분 FSD 정책</h2>
+
+      <p>ClipBrief는 페이지 단위로 <strong>선택적 FSD</strong>를 적용한다. 모든 페이지가 FSD 레이어를 가질 필요는 없다.</p>
+
+      <h3>적용 기준 (planner가 결정)</h3>
+      <table>
+        <thead><tr><th>페이지 성격</th><th>FSD 적용</th></tr></thead>
+        <tbody>
+          <tr><td>단순 SSR 표시 (today, articles 등)</td><td>❌ <code>page.tsx</code> + 필요 시 <code>components/</code></td></tr>
+          <tr><td>클라이언트 변동 액션 거의 없음</td><td>❌</td></tr>
+          <tr><td>다단계 폼/플로우</td><td>✅ entities + feature + ui + model + hooks</td></tr>
+          <tr><td>변동 액션(POST/PATCH) 3개 이상</td><td>✅</td></tr>
+          <tr><td>어드민/디버그 페이지</td><td>✅</td></tr>
+        </tbody>
+      </table>
+
+      <h3>FSD 적용 시 레이어</h3>
+<div class="tree">
+<span class="name">apps/web/src/app/{route}/</span>
+├── page.tsx          <span class="cmt"># Suspense + 진입 가드</span>
+├── hooks/            <span class="cmt"># 클라이언트 훅</span>
+├── model/            <span class="cmt"># Zod 스키마</span>
+├── ui/               <span class="cmt"># 순수 표시 컴포넌트 (props만)</span>
+├── entities/         <span class="cmt"># Supabase 조회 컴포넌트</span>
+└── feature/          <span class="cmt"># 변동 액션 컴포넌트</span>
+</div>
+
+      <p>레이어 의존 방향: <code>page → entities → ui</code> / <code>page → feature → ui</code>. 역방향 금지.</p>
     </section>
 
     <!-- 11. 데이터 흐름 -->
     <section id="data-flow">
       <h2><span class="num">11</span>데이터 흐름</h2>
 
-      <p>모든 에이전트는 <code>_workspace/</code>를 통해 통신한다. 메인 오케스트레이터는 산출물을 Read해서 사용자에게 요약 보고하고, 다음 에이전트에 prompt로 경로를 전달한다.</p>
+      <p>모든 에이전트는 슬러그 워크스페이스를 통해 통신한다. 메인 오케스트레이터는 산출물 본체를 직접 Read하지 않고 summarize-*.py JSON만 받는다.</p>
 
       <div class="mermaid-wrap">
 <div class="mermaid">
 flowchart TB
-  subgraph WS["_workspace/"]
+  subgraph WS["_workspace/{date}_{slug}/"]
     direction TB
+    f0["inputs/ (HTML/이미지/스펙)"]
     f1["00_user_intent.md"]
-    f2["00_design.md<br/>(claude-design 모드)"]
-    f3["00_plan.md"]
-    f4["03_qa_report.md"]
-    f5["harness_eval_report.md<br/>(메타 평가)"]
+    f2["00_parsed_input.json"]
+    f3["00_related_context.md"]
+    f4["00_plan.md"]
+    f5["01_design_spec.md"]
+    f6["02_design_diff.md"]
+    f7["03_qa_report.md"]
+    f8["token_usage.json"]
   end
 
-  user(["사용자 메시지"]) --> orch["메인 오케스트레이터"]
-  orch --> f1
-  orch --> f2
+  parse["parse-input.py"] --> f0
+  parse --> f1
+  parse --> f2
+  retrieve["retrieve-context.py"] --> f3
+  planner["📍 planner"] --> f4
+  spec["📍 design-spec-analyzer"] --> f5
+  qa["📍 qa-inspector"] --> f6
+  qa --> f7
+  track["track-tokens.py"] --> f8
 
-  f1 --> planner["📍 planner"]
-  f2 --> planner
-  planner --> f3
-
-  f3 --> builder["📍 page-builder"]
-  f2 --> builder
+  f4 --> builder["📍 page-builder"]
+  f5 --> builder
   builder --> code(["apps/web/src/app/{route}/**"])
+  code --> qa
+  f5 --> qa
 
-  code --> qa["📍 qa-inspector"]
-  f3 --> qa
-  f2 --> qa
-  qa --> f4
+  f7 --> summarize["summarize-qa.py"]
+  summarize --> loop_eval{"fix_loop<br/>until 평가"}
 
-  agents_skills["(.claude/agents/<br/>.claude/skills/<br/>CLAUDE.md)"] --> heval["📍 harness-evaluator"]
-  heval --> f5
+  WS --> archive["archive-workspace.py"]
+  archive --> wh["work-history/tasks/{slug}/"]
 
-  classDef agent fill:#1f1f23,stroke:#2997ff,color:#e8e8eb;
-  classDef meta fill:#3d1f1f,stroke:#f87171,color:#e8e8eb;
+  classDef agent fill:#1f2d3d,stroke:#0066cc,color:#e8e8eb;
+  classDef script fill:#1f1f23,stroke:#2a2a30,color:#8e8e94;
   classDef file fill:#1a1a1d,stroke:#2a2a30,color:#e8e8eb;
-  class planner,builder,qa agent;
-  class heval meta;
+  class planner,spec,qa,builder agent;
+  class parse,retrieve,track,archive,summarize script;
 </div>
       </div>
 
@@ -657,161 +848,80 @@ flowchart TB
       <table>
         <thead><tr><th>prefix</th><th>의미</th><th>작성자</th></tr></thead>
         <tbody>
-          <tr><td><code>00_*</code></td><td>입력 / 계획 / 시안</td><td>오케스트레이터 · planner</td></tr>
-          <tr><td><code>03_qa_report.md</code></td><td>최종 검증 결과</td><td>qa-inspector</td></tr>
-          <tr><td><code>harness_eval_report.md</code></td><td>메타 평가 결과</td><td>harness-evaluator</td></tr>
+          <tr><td><code>inputs/</code></td><td>첨부 시안 파일 (HTML/이미지/스펙)</td><td>parse-input.py가 복사</td></tr>
+          <tr><td><code>00_*</code></td><td>입력 / 계획 / 컨텍스트</td><td>parse-input · retrieve-context · planner · feedback-parser · bug-locator</td></tr>
+          <tr><td><code>01_*</code></td><td>분석 / 스펙</td><td>design-spec-analyzer · diff-analyzer</td></tr>
+          <tr><td><code>02_*</code></td><td>검증 보조</td><td>qa-inspector (2-way diff)</td></tr>
+          <tr><td><code>03_*</code></td><td>최종 검증 결과</td><td>qa-inspector</td></tr>
+          <tr><td><code>task.md</code></td><td>완료 작업 기록 (frontmatter + 본문)</td><td>archive-workspace</td></tr>
+          <tr><td><code>token_usage.json</code></td><td>phase별 토큰/시간 누적</td><td>track-tokens</td></tr>
         </tbody>
       </table>
     </section>
 
-    <!-- 12. docs 동기화 -->
-    <section id="docs-sync">
-      <h2><span class="num">12</span>하네스 docs 자동 배포</h2>
-
-      <p>본 HTML 문서는 <strong>정본 1개 + 미러 1개</strong>로 구성된다. 정본이 변경되면 두 가지 트리거(A: hook, B: 메타 워크플로우)로 미러가 자동 갱신되어 GitHub Pages에 반영된다.</p>
-
-      <h3>구성</h3>
-      <table>
-        <thead><tr><th>구분</th><th>경로</th><th>역할</th></tr></thead>
-        <tbody>
-          <tr><td>정본</td><td><code>ClipBrief/.claude/docs/harness-structure.html</code></td><td>실 작성/수정 대상</td></tr>
-          <tr><td>미러</td><td><code>clipbrief-harness-docs/index.html</code></td><td>GitHub Pages 호스팅 대상</td></tr>
-          <tr><td>배포 스크립트</td><td><code>ClipBrief/.claude/scripts/sync-docs.sh</code></td><td>정본 → 미러 복사 + commit + push</td></tr>
-          <tr><td>Live URL</td><td colspan="2"><a href="https://lee-young-jae.github.io/clipbrief-harness-docs/" target="_blank" rel="noopener">https://lee-young-jae.github.io/clipbrief-harness-docs/</a></td></tr>
-        </tbody>
-      </table>
-
-      <h3>자동 트리거 2종 (A + B)</h3>
-      <div class="cards two">
-        <div class="card">
-          <h4>A — Hook (자동)</h4>
-          <p class="role">Edit/Write 도구가 정본 HTML을 수정하면 <code>.claude/hooks/sync-docs-on-change.sh</code>가 발동하여 <code>sync-docs.sh</code> 호출. 사람이 손으로 HTML을 수정해도 docs가 뒤떨어지지 않음.</p>
-        </div>
-        <div class="card">
-          <h4>B — 메타 워크플로우 명시 단계</h4>
-          <p class="role"><code>evaluate-harness</code> 스킬의 Phase 7 (정리)에서 HTML 정본을 갱신하고 명시적으로 <code>sync-docs.sh</code> 호출. 메타 에이전트가 구조를 바꿨을 때 docs 갱신이 누락되지 않음.</p>
-        </div>
-      </div>
-
-      <div class="callout">
-        <div class="callout-title">두 트리거가 겹쳐도 안전한 이유</div>
-        <code>sync-docs.sh</code>는 <code>git diff --quiet</code>로 변경 감지 후 commit. 두 트리거가 동시 발동해도 두 번째 호출은 "변경 없음. push 생략."으로 종료된다.
-      </div>
-
-      <h3>배포 흐름</h3>
-      <div class="mermaid-wrap">
-<div class="mermaid">
-flowchart LR
-  edit["정본 HTML 수정<br/>(Edit/Write)"] --> trigA{"트리거"}
-  trigA -->|A: Hook 자동| hook["sync-docs-on-change.sh<br/>(PostToolUse hook)"]
-  trigA -->|B: 메타 워크플로우| meta["evaluate-harness Phase 7"]
-  hook --> sync["sync-docs.sh"]
-  meta --> sync
-  sync --> cp["cp 정본 → 미러"]
-  cp --> diff{"git diff?"}
-  diff -->|변경 있음| commit["git commit + push"]
-  diff -->|없음| skip["스킵"]
-  commit --> pages["GitHub Pages 재빌드<br/>(30초~1분)"]
-
-  classDef agent fill:#1f1f23,stroke:#2997ff,color:#e8e8eb;
-  classDef script fill:#1f1f23,stroke:#2a2a30,color:#8e8e94;
-  classDef deploy fill:#1f2f1f,stroke:#4ade80,color:#4ade80;
-  class meta agent;
-  class hook,sync,cp,commit script;
-  class pages deploy;
-</div>
-      </div>
-
-      <h3>수동 호출</h3>
-<pre><code># ClipBrief 디렉토리에서
-.claude/scripts/sync-docs.sh                           # 기본 커밋 메시지
-.claude/scripts/sync-docs.sh "구체적 커밋 메시지"        # 메시지 지정</code></pre>
-
-      <div class="callout note">
-        <div class="callout-title">왜 정본을 .claude/docs/에 두는가</div>
-        하네스 정의(<code>.claude/agents/</code>, <code>.claude/skills/</code>)와 같은 위계에 두어 메타 평가/수정 사이클에서 함께 다뤄질 수 있도록 함. <code>apps/web/docs/</code>는 서비스 도메인 문서 전용으로 분리.
-      </div>
-    </section>
-
-    <!-- 13. 운영 가이드 -->
+    <!-- 12. 운영 가이드 -->
     <section id="ops">
-      <h2><span class="num">13</span>운영 가이드</h2>
-
-      <h3>일상 사용 흐름 (페이지 구현)</h3>
-      <ol>
-        <li>사용자가 자연어로 요청 (예: "오늘의 영상 페이지 만들어줘") — 시안이 있으면 함께 첨부</li>
-        <li>Claude가 입력 모드(text/claude-design/hybrid) 즉시 판별 후 <code>build-page</code> 스킬 트리거</li>
-        <li>Phase 0: <code>_workspace/</code> 준비, <code>00_user_intent.md</code> / <code>00_design.md</code> 저장</li>
-        <li>Phase 1: <code>planner</code> 호출 → <code>00_plan.md</code> 작성</li>
-        <li><strong>체크포인트 1</strong>: Plan 요약 보고 → 사용자 승인</li>
-        <li>Phase 2: <code>page-builder</code> 호출 → 코드 작성 + typecheck + lint</li>
-        <li>Phase 3: <code>qa-inspector</code> 호출 → <code>03_qa_report.md</code> 작성</li>
-        <li><strong>체크포인트 2</strong>: QA 결과 보고. FAIL 있으면 page-builder 재호출 → Phase 3 재실행</li>
-        <li>완료 보고. 커밋은 <code>/auto-commit</code>으로 별도 트리거</li>
-      </ol>
-
-      <h3>하네스 점검 흐름 (메타)</h3>
-      <ol>
-        <li>사용자가 "하네스 점검해줘" 등 요청</li>
-        <li><code>evaluate-harness</code> 스킬이 <code>harness-evaluator</code> 호출 → <code>harness_eval_report.md</code> 생성</li>
-        <li><strong>체크포인트</strong>: FAIL/WARN 보고 + 수정 승인 (전체/FAIL만/선택)</li>
-        <li>오케스트레이터가 직접 파일 수정</li>
-        <li>FAIL 수정 시 재평가 (최대 2회)</li>
-        <li>최종 보고 + <code>sync-docs.sh</code> 호출로 docs 페이지 갱신</li>
-      </ol>
+      <h2><span class="num">12</span>운영 가이드</h2>
 
       <h3>전제 조건</h3>
       <table>
         <thead><tr><th>항목</th><th>상태</th><th>비고</th></tr></thead>
         <tbody>
-          <tr><td>Node.js + pnpm</td><td>✅ 필수</td><td>monorepo workspace</td></tr>
-          <tr><td>Supabase CLI</td><td>✅ 필수</td><td>migration / seed</td></tr>
-          <tr><td>git + gh CLI</td><td>✅ 필수</td><td>sync-docs.sh push에 사용</td></tr>
-          <tr><td>chrome-devtools MCP</td><td>⚠️ 선택</td><td>qa-inspector 보조 시각 검증</td></tr>
-          <tr><td><code>.gitignore</code>에 <code>_workspace/</code></td><td>⚠️ 권장</td><td>진행 중 산출물 비추적</td></tr>
-          <tr><td><code>clipbrief-harness-docs</code> repo</td><td>✅ 필수</td><td>docs 미러 + GitHub Pages</td></tr>
+          <tr><td>Python 3.11+</td><td>✅ 필수</td><td>stdlib 위주</td></tr>
+          <tr><td>Pillow</td><td>⚠️ 선택</td><td>visual-diff.py 사용 시</td></tr>
+          <tr><td>Playwright MCP</td><td>⚠️ 선택</td><td>시각 검증 권장</td></tr>
+          <tr><td>chrome-devtools MCP</td><td>⚠️ 선택</td><td>visual-diff 폴백</td></tr>
+          <tr><td>Next.js 15 + pnpm</td><td>✅ 필수</td><td>monorepo: <code>apps/web</code> + <code>packages/shared</code></td></tr>
+          <tr><td>Supabase 환경 변수</td><td>✅ 필수</td><td><code>apps/web/src/lib/env.ts</code> Zod 스키마</td></tr>
+          <tr><td><code>.gitignore</code>에 <code>_workspace/</code></td><td>✅ 등록됨</td><td>진행 중 작업물 비추적</td></tr>
         </tbody>
       </table>
+
+      <h3>일상 사용 흐름</h3>
+      <ol>
+        <li>사용자가 자연어로 요청 (예: "/today 페이지 헤더 디자인 바꿔줘 + PNG 시안 첨부")</li>
+        <li>Claude가 <code>dev-flow</code> 스킬을 자동 트리거</li>
+        <li>intent-classifier가 파이프라인 결정 → 사용자 한 줄 확인</li>
+        <li>phase 순차 실행 + 체크포인트마다 사용자 승인</li>
+        <li>qa 통과 후 archive 여부 선택 (archive / 유지 / 삭제)</li>
+        <li>최종 보고서로 산출물 + 토큰/시간 확인</li>
+      </ol>
 
       <h3>흔한 실패 → 대응</h3>
       <table>
         <thead><tr><th>상황</th><th>대응</th></tr></thead>
         <tbody>
-          <tr><td>입력 모드 판단 모호</td><td>hybrid로 기본 분류 (안전한 기본값)</td></tr>
-          <tr><td>Supabase 테이블 스키마 불명확</td><td><code>supabase/migrations/</code> Grep으로 스키마 확인</td></tr>
-          <tr><td>QA FAIL 3회 반복</td><td>사용자에게 보고 + 진행 방식 협의</td></tr>
-          <tr><td>시안 부분적</td><td>커버 영역만 full, 나머지 placeholder. 보완 시안 요청 명시</td></tr>
-          <tr><td>sync-docs.sh push 실패</td><td>repo가 로컬에 없으면 <code>gh repo clone</code> 후 재시도</td></tr>
-          <tr><td>FSD 적용 페이지 복잡도 폭증</td><td>qa-inspector가 WARN으로 FSD 도입 권장 → 다음 사이클에서 리팩토링</td></tr>
+          <tr><td>route 추정 신뢰도 낮음</td><td>체크포인트 1에서 사용자 직접 입력</td></tr>
+          <tr><td>backpressure 실패 (typecheck/lint)</td><td>1회 자기 수정 → 그래도 실패 시 fix_loop 진입</td></tr>
+          <tr><td>fix_loop max_iter 초과</td><td>사용자 보고 + 종료. 남은 FAIL 직접 처리</td></tr>
+          <tr><td>diff-analyzer가 빈 라우트 발견</td><td>redesign 중단 + greenfield 재시작 안내</td></tr>
+          <tr><td>refine 직전 슬러그 모호</td><td>feedback-parser가 후보 제시 → 사용자 선택</td></tr>
+          <tr><td>visual-diff dev 서버 미가동 또는 시안 이미지 없음</td><td>자동 생략 + 보고서 표기</td></tr>
+          <tr><td>Supabase 정합성 FAIL 다발</td><td>page-builder fix 사이클 + plan의 클라이언트 분기 재검토</td></tr>
         </tbody>
       </table>
 
-      <h3>향후 개선 (v2 후보)</h3>
-      <ul>
-        <li>메타 하네스 자동 트리거 (특정 주기마다 evaluate-harness 자동 실행)</li>
-        <li>page-builder fix_loop 명시화 (현재 build-page 스킬에 손으로 기재)</li>
-        <li>시각 검증 자동화 (Chrome DevTools MCP + 시안 이미지 정량 diff)</li>
-        <li>토큰/시간 추적 (Gunban의 <code>track-tokens.py</code> 차용)</li>
-        <li>parse-input 단계 도입 (현재 오케스트레이터가 즉석 처리)</li>
-      </ul>
+      <h3>메타 — 하네스 평가</h3>
+      <p><code>evaluate-harness</code> 스킬로 하네스 자체를 평가한다. <code>harness-evaluator</code> 에이전트가 에이전트·스킬·파이프라인의 정합성, CLAUDE.md와의 일치, 도메인 통합도를 점검하고 FAIL/WARN 리스트를 보고한다.</p>
     </section>
 
     <div class="footer">
-      ClipBrief Harness v1.0 · 갱신 2026-05-14 · 정본: <code>ClipBrief/.claude/docs/harness-structure.html</code><br>
-      Live: <a href="https://lee-young-jae.github.io/clipbrief-harness-docs/" target="_blank" rel="noopener">lee-young-jae.github.io/clipbrief-harness-docs</a> · 자동 동기화: §12
+      ClipBrief Harness v2.0 · 갱신 2026-05-15<br>
+      구조 자세: <code>.claude/README.md</code> · 파이프라인 정의: <code>.claude/pipelines/*.yaml</code> · Live: <a href="https://lee-young-jae.github.io/clipbrief-harness-docs/">clipbrief-harness-docs</a>
     </div>
 
   </main>
 </div>
 
 <script>
+  // Mermaid init — 다크 테마
   mermaid.initialize({
     startOnLoad: true,
     theme: 'base',
     themeVariables: {
       primaryColor: '#1f1f23',
       primaryTextColor: '#e8e8eb',
-      primaryBorderColor: '#2997ff',
+      primaryBorderColor: '#0066cc',
       lineColor: '#5c5c63',
       secondaryColor: '#18181b',
       tertiaryColor: '#0e0e10',
@@ -828,6 +938,7 @@ flowchart LR
     flowchart: { curve: 'basis', padding: 14, nodeSpacing: 40, rankSpacing: 50 }
   });
 
+  // TOC active highlight on scroll
   const sections = document.querySelectorAll('section[id]');
   const tocLinks = document.querySelectorAll('#toc-list a');
   function updateActive() {
